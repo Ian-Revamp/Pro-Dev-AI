@@ -74,7 +74,7 @@ npm run dev
 - Dashboard: http://localhost:3000
 - API: http://localhost:4000 (health check at `/api/health`)
 
-The web app talks to `http://localhost:4000` by default. To change that, create `apps/web/.env.local` from `apps/web/.env.local.example` and set `NEXT_PUBLIC_API_URL`.
+In development, the web app talks to `http://localhost:4000` by default. Production uses the same origin unless `NEXT_PUBLIC_API_URL` is set. To override the development URL, create `apps/web/.env.local` from `apps/web/.env.local.example`.
 
 You can also run the two sides separately with `npm run dev:api` and `npm run dev:web`.
 
@@ -307,7 +307,13 @@ The light/dark appearance choice is saved in the browser's `localStorage` (`ooo_
 
 ## Deployment notes for a cheap host
 
-The frontend and the API deploy separately. The API must be a long-running Node server because of SSE, so do not put it on Vercel serverless.
+**Netlify (frontend and API together):**
+
+The Next.js deployment serves the existing Express routes under `/api`; verify the deployment by opening `/api/health` and checking for `{"ok":true}`. Leave `NEXT_PUBLIC_API_URL` unset to use the same-origin API. Set the server-only `JWT_SECRET` and `EVENTS_SHARED_SECRET` for deployed API requests. Netlify supplies the database connection and applies the baseline migration from `netlify/database/migrations/` at deploy time. The baseline creates tables but does not load demo users or replace existing data.
+
+The same-origin dashboard refreshes every five seconds while visible. Standalone APIs continue to use server-sent events.
+
+**Separate frontend and API:**
 
 **Frontend on Vercel (free tier works):**
 
@@ -323,7 +329,6 @@ The frontend and the API deploy separately. The API must be a long-running Node 
    - `DATABASE_URL` from the Postgres service
    - `JWT_SECRET` and `EVENTS_SHARED_SECRET`, long random values
    - `WEB_ORIGIN` set to the Vercel URL, for CORS
-   - `API_SELF_URL` set to the API's public URL, used by demo mode to post to its own event endpoints
    - `PORT` is provided by Railway
 4. Run migrations and seed once from a shell or one-off command: `npm run db:migrate` then `npm run seed`.
 

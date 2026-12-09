@@ -1,5 +1,6 @@
 export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+  process.env.NEXT_PUBLIC_API_URL ??
+  (process.env.NODE_ENV === "development" ? "http://localhost:4000" : "");
 
 const TOKEN_KEY = "ooo_token";
 
@@ -35,11 +36,19 @@ export async function api<T>(
   }
   if (token) headers.set("authorization", `Bearer ${token}`);
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+      cache: "no-store",
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new ApiError(0, "Could not reach the dashboard API. Please try again.");
+    }
+    throw error;
+  }
 
   if (!response.ok) {
     const data = (await response.json().catch(() => ({}))) as {

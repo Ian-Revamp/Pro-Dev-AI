@@ -2,7 +2,6 @@ export type AppConfig = {
   jwtSecret: string;
   eventsSecret: string;
   webOrigin: string;
-  apiSelfUrl: string;
 };
 
 export type AuthContext = {

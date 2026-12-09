@@ -14,7 +14,6 @@ const config: AppConfig = {
   jwtSecret: "test-jwt-secret",
   eventsSecret: "test-events-secret",
   webOrigin: "*",
-  apiSelfUrl: "http://127.0.0.1:0",
 };
 
 const SECRET = { "x-ooo-secret": config.eventsSecret };
@@ -317,5 +316,18 @@ describe("tenant scoping", () => {
       .get("/api/texts")
       .set("authorization", `Bearer ${tokenB}`);
     expect(b.body.conversations).toHaveLength(0);
+  });
+});
+
+describe("demo simulation", () => {
+  it("runs demo events without a separate HTTP listener", async () => {
+    for (const type of ["urgent", "safety", "routine", "text"]) {
+      const response = await request(app)
+        .post("/api/demo/simulate")
+        .set("authorization", `Bearer ${tokenA}`)
+        .send({ type });
+      expect(response.status).toBe(201);
+      expect(response.body).toEqual({ ok: true, type });
+    }
   });
 });

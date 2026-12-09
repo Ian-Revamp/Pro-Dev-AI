@@ -9,6 +9,18 @@ import { contractors, conversations } from "../db/schema";
 import { resetDemoData } from "../db/seed-data";
 import { HttpError } from "../lib";
 import { liveEvent, publish } from "../live";
+import {
+  callEndedSchema,
+  callStartedSchema,
+  smsInboundSchema,
+  smsOutboundSchema,
+} from "../schemas/events";
+import {
+  handleCallEnded,
+  handleCallStarted,
+  handleSmsInbound,
+  handleSmsOutbound,
+} from "../services/events";
 import type { AppConfig } from "../types";
 
 type Contractor = typeof contractors.$inferSelect;
@@ -16,29 +28,6 @@ type Contractor = typeof contractors.$inferSelect;
 const demoSchema = z.object({
   type: z.enum(["urgent", "safety", "routine", "text"]),
 });
-
-async function postEvent(
-  config: AppConfig,
-  path: string,
-  body: Record<string, unknown>,
-) {
-  const response = await fetch(`${config.apiSelfUrl}/api/events/${path}`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-ooo-secret": config.eventsSecret,
-    },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    const detail = await response.text();
-    throw new HttpError(
-      502,
-      `Event endpoint ${path} rejected the demo payload (${response.status}): ${detail}`,
-    );
-  }
-  return (await response.json()) as Record<string, unknown>;
-}
 
 function nextWeekdaySlot(contractor: Contractor) {
   const now = DateTime.now().setZone(contractor.timezone);
@@ -80,12 +69,12 @@ export function demoRouter(db: Db, config: AppConfig) {
       if (parsed.data.type === "text") {
         const customerPhone = "+14075550170";
         const customerName = "Andre Fields";
-        await postEvent(config, "sms-inbound", {
+        await handleSmsInbound(db, smsInboundSchema.parse({
           contractorId,
           customerPhone,
           customerName,
           body: "Hi, can someone come out tomorrow to look at my AC? It's running but not cooling great.",
-        });
+        }));
         const [conversation] = await db
           .select({ mode: conversations.mode })
           .from(conversations)
@@ -97,12 +86,12 @@ export function demoRouter(db: Db, config: AppConfig) {
           )
           .limit(1);
         if (conversation?.mode === "ai") {
-          await postEvent(config, "sms-outbound", {
+          await handleSmsOutbound(db, smsOutboundSchema.parse({
             contractorId,
             customerPhone,
             sender: "ai",
             body: "Hi Andre, yes we can help. Tomorrow between 10 AM and 2 PM is open. Would that work? If the house is getting hot, tell me and I will mark it urgent.",
-          });
+          }));
         }
         res.status(201).json({ ok: true, type: "text" });
         return;
@@ -119,16 +108,16 @@ export function demoRouter(db: Db, config: AppConfig) {
       ).toISOString();
 
       if (parsed.data.type === "urgent") {
-        const started = await postEvent(config, "call-started", {
+        const started = await handleCallStarted(db, callStartedSchema.parse({
           contractorId,
           callerName: "Evelyn Brooks",
           callerPhone: "(407) 555-0114",
           address: "3620 Shadow Pine Way, Orlando, FL 32818",
           startedAt,
-        });
-        await postEvent(config, "call-ended", {
+        }));
+        await handleCallEnded(db, callEndedSchema.parse({
           contractorId,
-          callId: started.callId,
+          callId: started.id,
           durationSeconds: duration,
           category: "urgent",
           consentNoticePlayed: true,
@@ -164,20 +153,20 @@ export function demoRouter(db: Db, config: AppConfig) {
               text: "I can't send a tech tonight, but the shop will see this first. Please call 911 if she gets worse.",
             },
           ],
-        });
+        }));
       }
 
       if (parsed.data.type === "safety") {
-        const started = await postEvent(config, "call-started", {
+        const started = await handleCallStarted(db, callStartedSchema.parse({
           contractorId,
           callerName: "Harold Simmons",
           callerPhone: "(407) 555-0128",
           address: "1550 Bay Lake Rd, Winter Park, FL 32789",
           startedAt,
-        });
-        await postEvent(config, "call-ended", {
+        }));
+        await handleCallEnded(db, callEndedSchema.parse({
           contractorId,
-          callId: started.callId,
+          callId: started.id,
           durationSeconds: duration,
           category: "safety",
           consentNoticePlayed: true,
@@ -207,23 +196,23 @@ export function demoRouter(db: Db, config: AppConfig) {
               text: "Good. Call 911 or the gas company now. The shop will see this in the morning.",
             },
           ],
-        });
+        }));
       }
 
       if (parsed.data.type === "routine") {
         const slot = nextWeekdaySlot(contractor);
         const slotEnd = slot.plus({ minutes: contractor.bookingSlotMinutes });
         const humanSlot = slot.toFormat("cccc 'at' h:mm a");
-        const started = await postEvent(config, "call-started", {
+        const started = await handleCallStarted(db, callStartedSchema.parse({
           contractorId,
           callerName: "Nina Coleman",
           callerPhone: "(407) 555-0136",
           address: "7280 Dr. Phillips Blvd, Orlando, FL 32819",
           startedAt,
-        });
-        await postEvent(config, "call-ended", {
+        }));
+        await handleCallEnded(db, callEndedSchema.parse({
           contractorId,
-          callId: started.callId,
+          callId: started.id,
           durationSeconds: duration,
           category: "routine",
           consentNoticePlayed: true,
@@ -252,7 +241,7 @@ export function demoRouter(db: Db, config: AppConfig) {
               text: `Done. You're booked for ${humanSlot}. The shop will text a reminder.`,
             },
           ],
-        });
+        }));
       }
 
       res.status(201).json({ ok: true, type: parsed.data.type });

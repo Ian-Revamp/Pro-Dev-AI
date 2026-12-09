@@ -8,4 +8,5 @@ dist
 coverage
 *.tsbuildinfo
 apps/web/.next
+apps/web/.netlify/
 apps/api/dist

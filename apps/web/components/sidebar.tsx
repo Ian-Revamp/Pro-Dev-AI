@@ -31,7 +31,7 @@ export function Sidebar() {
   const { contractor, user } = session;
 
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+    href === "/" ? pathname === "/" : (pathname?.startsWith(href) ?? false);
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 flex w-[264px] flex-col border-r border-transparent bg-navy text-white dark:border-white/[0.06]">
