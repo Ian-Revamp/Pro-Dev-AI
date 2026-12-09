@@ -1,0 +1,129 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+
+  --paper: 247 245 240;
+  --surface: 255 255 255;
+  --ink: 22 32 46;
+  --muted: 91 101 119;
+  --line: 229 224 214;
+  --chip: 237 234 226;
+  --selected: 251 247 238;
+  --skeleton: 236 232 222;
+  --line-strong: 216 210 196;
+
+  --steel: 15 27 45;
+  --steel-soft: 232 237 244;
+  --steel-line: 224 229 236;
+
+  --amber-soft: 251 239 216;
+  --amber-deep: 201 127 10;
+
+  --danger: 180 35 24;
+  --danger-soft: 252 234 231;
+  --danger-solid: 180 35 24;
+
+  --success: 36 122 75;
+  --success-soft: 232 244 236;
+
+  --shadow-card: 0 1px 2px rgba(15, 27, 45, 0.04),
+    0 8px 24px -12px rgba(15, 27, 45, 0.12);
+  --shadow-panel: 0 1px 2px rgba(15, 27, 45, 0.06),
+    0 20px 50px -24px rgba(15, 27, 45, 0.28);
+  --shadow-lift: 0 10px 30px -12px rgba(15, 27, 45, 0.35);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --paper: 10 18 32;
+  --surface: 16 27 44;
+  --ink: 232 237 245;
+  --muted: 147 160 180;
+  --line: 34 48 74;
+  --chip: 27 39 57;
+  --selected: 26 38 58;
+  --skeleton: 27 39 57;
+  --line-strong: 51 65 90;
+
+  --steel: 199 215 238;
+  --steel-soft: 27 42 66;
+  --steel-line: 42 61 92;
+
+  --amber-soft: 58 46 23;
+  --amber-deep: 245 165 36;
+
+  --danger: 252 165 165;
+  --danger-soft: 58 29 27;
+  --danger-solid: 180 35 24;
+
+  --success: 74 222 128;
+  --success-soft: 22 48 36;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3),
+    0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 20px 50px -24px rgba(0, 0, 0, 0.65);
+  --shadow-lift: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-paper text-ink;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  ::selection {
+    @apply bg-amber/30;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+}
+
+@layer utilities {
+  .scroll-slim {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--line-strong)) transparent;
+  }
+
+  .scroll-slim::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scroll-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scroll-slim::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--line-strong));
+    border-radius: 99px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Navy is the brand surface. On dark pages it needs a hairline so buttons,
+   avatars and AI bubbles do not melt into the card behind them. */
+.dark main .bg-navy,
+.dark main .bg-navy-soft {
+  outline: 1px solid rgb(255 255 255 / 0.12);
+  outline-offset: -1px;
+}
