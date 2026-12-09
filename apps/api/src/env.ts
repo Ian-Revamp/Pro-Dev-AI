@@ -15,5 +15,4 @@ export const config: AppConfig = {
   eventsSecret:
     process.env.EVENTS_SHARED_SECRET ?? "dev-events-secret-change-me",
   webOrigin: env.webOrigin,
-  apiSelfUrl: process.env.API_SELF_URL ?? `http://127.0.0.1:${port}`,
 };

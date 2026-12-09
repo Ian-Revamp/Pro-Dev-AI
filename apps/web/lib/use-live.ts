@@ -11,6 +11,7 @@ export type LiveEvent = {
     | "sms-inbound"
     | "sms-outbound"
     | "conversation-updated"
+    | "refresh"
     | "reset";
   callId?: string;
   conversationId?: string;
@@ -24,6 +25,19 @@ export function useLive(onEvent: (event: LiveEvent) => void) {
   useEffect(() => {
     const token = getToken();
     if (!token) return;
+    if (!API_URL) {
+      const refresh = () => {
+        if (document.visibilityState === "visible") {
+          handler.current({ type: "refresh", at: new Date().toISOString() });
+        }
+      };
+      const timer = window.setInterval(refresh, 5000);
+      document.addEventListener("visibilitychange", refresh);
+      return () => {
+        window.clearInterval(timer);
+        document.removeEventListener("visibilitychange", refresh);
+      };
+    }
     const source = new EventSource(
       `${API_URL}/api/stream?token=${encodeURIComponent(token)}`,
     );
